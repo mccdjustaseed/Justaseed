@@ -21073,17 +21073,7 @@ window.__shopBgm={owns:function(){var x=S();return !!key()||!!(x&&x.shm===0&&x.m
 })();
 </script>
 <style>
-/* ===== V60: Bảng xếp hạng + kết bạn từ BXH/bảng tin ===== */
-.rksub{display:flex;gap:6px;margin:6px 0}
-.rksub button{flex:1;padding-left:4px;padding-right:4px}
-.rkrow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px dashed var(--ln)}
-.rkrow:last-child{border-bottom:0}
-.rkrow.me{background:color-mix(in srgb,var(--g) 45%,transparent);border-radius:12px;border-bottom-color:transparent}
-.rkpos{flex:0 0 30px;text-align:center;font-weight:800;font-size:1.05rem}
-.rkinf{flex:1;min-width:0}
-.rkinf b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rkinf small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rkval{flex:0 0 auto;text-align:right;font-weight:800;color:var(--g3)}
+/* ===== V60: kết bạn từ bảng tin ===== */
 .rkbtn{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:5px 10px}
 .fph .rkbtn{margin-left:auto}
 .fph .rkbtn+.fcx{margin-left:6px}
@@ -21109,7 +21099,7 @@ function rkBtn(uid){
  if(r.out)return `<span class="mut rkbtn" style="font-size:.8rem">⏳ Đã gửi lời mời</span>`;
  return `<button class="p rkbtn" onclick="rkAccept(${+r.id},this)">Chấp nhận</button>`}
 function rkRefreshUI(){
- try{if(typeof FEEDMODE!='undefined'&&FEEDMODE=='feed')feedPaint();rkPaint()}catch(e){}}
+ try{if(typeof FEEDMODE!='undefined'&&FEEDMODE=='feed')feedPaint()}catch(e){}}
 async function rkAdd(uid,btn){
  if(!currentUser)return toast('Hãy liên kết Discord');
  if(!rkUuid(uid)||uid===currentUser.id)return;
@@ -21126,66 +21116,7 @@ async function rkAccept(id,btn){
  toast('Đã chấp nhận');await rkRel(true);rkRefreshUI();
  try{if(typeof FEED!='undefined')FEED.idsT=0}catch(e){}}
 
-/* ---- Bảng xếp hạng ---- */
-const RK_TABS=[['level','⭐ Level'],['money','💰 Tiền'],['day','📅 Ngày chơi']],RK_LIMIT=50;
-function rkSet(m){if(RK.mode===m&&RK.rows.length)return;RK.mode=m;rkLoad()}
-async function rkLoad(){
- if(!currentUser||RK.busy)return;
- RK.busy=1;RK.err='';rkPaint();
- try{
-  const m=RK.mode;
-  let q=supabaseClient.from('shop_public').select('user_id, shop_name, day, money, level, game_avatar, updated_at');
-  if(m==='money')q=q.gt('money',0).order('money',{ascending:false}).order('level',{ascending:false});
-  else if(m==='day')q=q.order('day',{ascending:false}).order('level',{ascending:false});
-  else q=q.order('level',{ascending:false}).order('day',{ascending:false});
-  const {data,error}=await q.limit(RK_LIMIT);
-  if(error){RK.err=error.message||'Lỗi';RK.rows=[];return}
-  RK.rows=data||[];
-  const need=RK.rows.map(r=>r.user_id).filter(u=>u&&!RK.pmap[u]);
-  if(need.length){
-   const {data:ps}=await supabaseClient.from('profiles').select('id, display_name, username').in('id',need);
-   (ps||[]).forEach(p=>RK.pmap[p.id]=p)}
-  await rkRel(true);
-  RK.t=Date.now();
- }catch(e){RK.err=(e&&e.message)||String(e)}
- finally{RK.busy=0;rkPaint()}}
-function rkHtml(){
- const me=currentUser&&currentUser.id,medal=['🥇','🥈','🥉'];
- let h=`<div class=row style="margin:4px 0"><h3 style="margin:0">🏆 Bảng xếp hạng</h3><button class=s onclick="rkLoad()" ${RK.busy?'disabled':''}>${RK.busy?'Đang tải...':'↻ Làm mới'}</button></div>`;
- h+=`<div class=rksub>${RK_TABS.map(t=>`<button class="s ${RK.mode===t[0]?'on2':''}" onclick="rkSet('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
- if(RK.err)h+=`<div class=fsetup><b>Không tải được bảng xếp hạng</b><p class=mut style="margin:4px 0 0">${rkE(RK.err)}</p></div>`;
- else if(!RK.rows.length&&!RK.busy)h+=`<div class=card><p class=mut style="margin:0">Chưa có ai trên bảng xếp hạng.</p></div>`;
- else{
-  h+='<div class=card style="padding:6px">'+RK.rows.map((r,i)=>{
-   const p=RK.pmap[r.user_id]||{},nm=p.display_name||p.username||r.shop_name||'Người chơi',own=r.user_id===me;
-   const gav=r.game_avatar,av=own?avH(38):friendAvTap(gav,38,r.user_id);
-   const val=RK.mode==='money'?rkMoney(r.money):RK.mode==='day'?'Ngày '+(r.day||1):'Lv '+(r.level||1);
-   const sub=RK.mode==='money'?`Lv ${r.level||1} · Ngày ${r.day||1}`:RK.mode==='day'?`Lv ${r.level||1} · ${(+r.money>0)?rkMoney(r.money):'ẩn số dư'}`:`Ngày ${r.day||1} · ${(+r.money>0)?rkMoney(r.money):'ẩn số dư'}`;
-   return `<div class="rkrow${own?' me':''}"><span class=rkpos>${i<3?medal[i]:i+1}</span><span style="line-height:0;flex:0 0 auto">${av}</span><div class=rkinf><b>${rkE(nm)}${own?' (Bạn)':''}</b><small class=mut>${rkE(r.shop_name||'Tiệm hoa')} · ${sub}</small></div><span class=rkval>${val}</span>${own?'':rkBtn(r.user_id)}</div>`}).join('')+'</div>';
-  const mine=RK.rows.some(r=>r.user_id===me);
-  if(!mine)h+=`<p class=mut style="margin:4px 2px;font-size:.85rem">Bạn chưa nằm trong top ${RK_LIMIT}${RK.mode==='money'?' (hoặc đang ẩn số dư)':''}. Chơi tiếp để leo hạng nhé!</p>`}
- return h}
-function rkPaint(){try{if(typeof tab!='undefined'&&tab=='rank'&&scr=='game'){const y=window.scrollY;R();window.scrollTo(0,y)}}catch(e){}}
-/* Tab riêng "Xếp hạng" trong ngăn Cộng đồng (vuốt phải để mở) */
-V.rank=function(){
- if(typeof currentUser==='undefined'||!currentUser)return `<div class=card><h3>🏆 Xếp hạng</h3><p class=mut>Đăng nhập Discord để xem bảng xếp hạng và kết bạn.</p><button class=p onclick="loginWithDiscord()">Đăng nhập Discord</button></div>`;
- if(!RK.busy&&!RK.err&&(!RK.t||Date.now()-RK.t>60000))setTimeout(rkLoad,0);
- return rkHtml()};
-try{Object.assign(I,{trophy:'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3'})}catch(e){}
-if(!TABS.some(x=>x[0]=='rank')){const i=TABS.findIndex(x=>x[0]=='up');TABS.splice(i<0?TABS.length:i+1,0,['rank','trophy','Xếp hạng'])}
 
-/* ---- Đồng bộ level / tiền / ngày chơi lên máy chủ để xếp hạng luôn mới ---- */
-async function rkSyncStats(){
- try{
-  if(typeof currentUser==='undefined'||!currentUser||typeof s==='undefined'||!s||!s.pf)return;
-  const lv=typeof lvOf==='function'?lvOf(s.xp||0):1,day=s.day||1,money=(s.pf&&s.pf.hb)?0:(s.money||0);
-  const sig=lv+'|'+day+'|'+money+'|'+(s.name||'');
-  if(sig===RK.sig)return;
-  const {error}=await supabaseClient.from('shop_public').upsert({user_id:currentUser.id,shop_name:s.name||'Tiệm hoa',day,money,level:lv,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(!error)RK.sig=sig;else console.warn('rank sync',error)
- }catch(e){console.warn(e)}}
-setInterval(rkSyncStats,60000);
-setTimeout(rkSyncStats,8000);
 </script>
 
 <script id="pastel-fx">
